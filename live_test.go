@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThingsPanel/thingspanel-connector-kit/connectors/sunspec/internal/modbussim"
+	"github.com/ThingsPanel/thingspanel-plugin-sunspec/internal/modbussim"
 )
 
 // TestLiveCase validates the queue artifact against the actual simulator's FC03

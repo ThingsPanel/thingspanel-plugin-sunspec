@@ -10,7 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/ThingsPanel/thingspanel-connector-kit/connectors/sunspec/internal/modbussim"
+	"github.com/ThingsPanel/thingspanel-plugin-sunspec/internal/modbussim"
 )
 
 func main() {

@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ThingsPanel/thingspanel-connector-kit/connectors/sunspec/internal/modbussim"
+	"github.com/ThingsPanel/thingspanel-plugin-sunspec/internal/modbussim"
 	sdk "github.com/thingspanel/device-connector-sdk-go"
 )
 

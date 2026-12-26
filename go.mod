@@ -1,4 +1,4 @@
-module github.com/ThingsPanel/thingspanel-connector-kit/connectors/sunspec
+module github.com/ThingsPanel/thingspanel-plugin-sunspec
 
 go 1.22
 
