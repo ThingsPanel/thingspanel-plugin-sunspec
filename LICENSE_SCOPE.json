@@ -20,7 +20,7 @@
     },
     {
       "path": "decode.go",
-      "sha256": "e2f187cab133b31dbba6e8a5b69e89c8b820b9253ff44bb5c1226f39fc98bfd7"
+      "sha256": "59273f75236e04b57ecf12f01af9c24bee5b6fbcfaf29e387ef79101fcf57738"
     },
     {
       "path": "device-connector.yaml",
@@ -81,6 +81,10 @@
     {
       "path": ".gitignore",
       "sha256": "689cc5bca214bb2507802dc846eb098308d346ebfe5b694ac3c9493396aebe0f"
+    },
+    {
+      "path": "model701_test.go",
+      "sha256": "49e8c82f35bd01334705e7c7af4295511d4a5c850579fb5b496702a58b505589"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",

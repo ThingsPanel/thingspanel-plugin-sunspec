@@ -33,6 +33,10 @@ func (d modelDef) length() int {
 	return n
 }
 
+// JSON/ThingsPanel telemetry is numeric float64. Avoid silently rounding
+// wide SunSpec integers beyond the largest exactly safe interoperable integer.
+const maxExactTelemetryInteger = uint64(1<<53 - 1)
+
 var definitions = loadDefinitions()
 
 func loadDefinitions() map[int]modelDef {
@@ -86,6 +90,9 @@ func decodeModel(def modelDef, regs []uint16) (map[string]any, error) {
 			}
 			v = v.(float64) * math.Pow10(int(factor))
 		}
+		if p.Type == "uint64" && math.Abs(v.(float64)) > float64(maxExactTelemetryInteger) {
+			continue
+		}
 		out[p.Name] = v
 	}
 	return out, nil
@@ -118,7 +125,7 @@ func decodePoint(p pointDef, regs []uint16) (any, bool, error) {
 	case "int16", "sunssf":
 		n = float64(int16(regs[0]))
 		valid = regs[0] != 0x8000
-	case "acc32", "bitfield32", "float32":
+	case "uint32", "acc32", "bitfield32", "float32":
 		if len(regs) != 2 {
 			return nil, false, fmt.Errorf("invalid 32-bit point %s", p.Name)
 		}
@@ -127,12 +134,21 @@ func decodePoint(p pointDef, regs []uint16) (any, bool, error) {
 		switch p.Type {
 		case "acc32":
 			valid = u != 0
-		case "bitfield32":
+		case "uint32", "bitfield32":
 			valid = u != 0xffffffff
 		case "float32":
 			n = float64(math.Float32frombits(u))
 			valid = !math.IsNaN(n) && !math.IsInf(n, 0)
 		}
+	case "uint64":
+		if len(regs) != 4 {
+			return nil, false, fmt.Errorf("invalid 64-bit point %s", p.Name)
+		}
+		u := uint64(regs[0])<<48 | uint64(regs[1])<<32 | uint64(regs[2])<<16 | uint64(regs[3])
+		// uint64 zero is legitimate; all ones means NOT IMPLEMENTED.
+		// Values beyond exact telemetry range are omitted, never rounded.
+		valid = u != ^uint64(0) && u <= maxExactTelemetryInteger
+		n = float64(u)
 	default:
 		return nil, false, fmt.Errorf("unsupported embedded point type %s", p.Type)
 	}
