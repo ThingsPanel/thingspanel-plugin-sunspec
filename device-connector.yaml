@@ -4,9 +4,9 @@ metadata:
   name: sunspec
   displayName: "SunSpec Modbus"
   connectorKey: sunspec
-  version: "1.0.0"
+  version: "2.0.0"
 spec:
-  image: thingspanel/sunspec-connector:1.0.0-arm64
+  image: registry.example.invalid/sunspec-connector:2.0.0-arm64 # Packaging example; replace with verified image
   httpPort: 9001
   healthCheckPath: /health
   mqttTopicPrefix: "plugin/sunspec/"
@@ -16,7 +16,6 @@ spec:
     integration_kind: service_access
   envVars:
     LOG_LEVEL: "info"
-    SERVICE_SYNC_INTERVAL: "60s"
   resources:
     cpuRequest: "100m"
     memoryRequest: "64Mi"

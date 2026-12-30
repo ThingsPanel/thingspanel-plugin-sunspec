@@ -8,7 +8,7 @@
     },
     {
       "path": "Dockerfile",
-      "sha256": "895e1075bd8a4c985cdf8577f4b8f17cdbf72a0ae80f14bf0ccd105fc0b5fdab"
+      "sha256": "babc0e71bb4453545985753c9f364dd9d79f78ebffe3753c3d00bdd1d0964c76"
     },
     {
       "path": "cmd/labsim/main.go",
@@ -20,19 +20,19 @@
     },
     {
       "path": "decode.go",
-      "sha256": "e2f187cab133b31dbba6e8a5b69e89c8b820b9253ff44bb5c1226f39fc98bfd7"
+      "sha256": "3aa9c135693a573081f47f487c573ecf0120a9bb162172b2e10abc960e9b487d"
     },
     {
       "path": "device-connector.yaml",
-      "sha256": "e1eb2d61862216cc30ab97cb5761c3e05dfd68be7db8b172bddc3ec6cd729b65"
+      "sha256": "4d1bac84352862a624c432c283ef6b9509d0f991c2d08b22c3383db4eaa12580"
     },
     {
       "path": "driver.go",
-      "sha256": "a378a36d5eddaf4676487622fdf1c41e71b907b033e4939d1abfe5e828520818"
+      "sha256": "e99808c1551160141d73b39ca532650c8dae286f0e2e368ada130e70f761c86a"
     },
     {
       "path": "driver_test.go",
-      "sha256": "a8ef474a261dfc2f43adfbc43ee54a0f5e37086f063014459dd0de09cceb0066"
+      "sha256": "6aa27b45b7d432c8d7499cc7af7c1db3448f3b8354039ca8303c0869673ce5e1"
     },
     {
       "path": "forms.go",
@@ -56,11 +56,11 @@
     },
     {
       "path": "main.go",
-      "sha256": "bf4aa74fb20c01e7745990696a377a9ac72eca07ef9bca89a1a8b9287d3bea73"
+      "sha256": "04d22b3ddc4f111fef5dc15f68fee54a11fe3023c841dfc6997b32c6743c2581"
     },
     {
       "path": "plugin-catalog-entry.example.json",
-      "sha256": "19e8cabf85fdd19e5a3ceda355c8923f4209a33af599c2d5e4590a37e689a781"
+      "sha256": "8fdf044d2091ff0e40708cfc0b3c84cbc8a8bf6a7adb66638f7964853becc2ab"
     },
     {
       "path": "probe.go",
@@ -68,19 +68,43 @@
     },
     {
       "path": "reconcile.go",
-      "sha256": "6f81cb5fd89ace8c2fdccfd37ffd5c591853981fa26053f7ae0cc1db796a5843"
+      "sha256": "80ba073d4a8184f7ae7b97ebc9da0455704c50c0a39befebbf8a5f1bd6cd54d0"
     },
     {
       "path": "runtime.go",
-      "sha256": "8f00497b436fe4775b976791705503342324141d937ec2cf2466d984e1bc605d"
+      "sha256": "a10fd5aeccd6bfd6dcf60e329ae87d0cc7dbfeaad5004e19a24f484bba8ad15c"
     },
     {
       "path": "runtime_test.go",
-      "sha256": "9c06046bfdc7f375e79663608659253178a5e73e1e8b38027c3ffd349e135273"
+      "sha256": "243d9bd6c44773ffae3d814b0ea6a275c4c1a4ad54654d45c5ce5e39cdbd1f49"
     },
     {
       "path": ".gitignore",
       "sha256": "689cc5bca214bb2507802dc846eb098308d346ebfe5b694ac3c9493396aebe0f"
+    },
+    {
+      "path": "battery802_test.go",
+      "sha256": "12008ddf34f6e1263d5d34b67ae8e7889f05dd0fa3874413b41f99cadb7ee844"
+    },
+    {
+      "path": "owner.go",
+      "sha256": "1221e8b8c3611b0a9ee99bb35c2a08e9e2462715b6d3da4567988178a8497d45"
+    },
+    {
+      "path": "testdata/battery802-registers.json",
+      "sha256": "a6f8d85e04846b703712d94bc635afacff78ae198971a7bca221ee28f08b3a72"
+    },
+    {
+      "path": "testdata/battery802-expected-subset.json",
+      "sha256": "bbbd18eaa1616e8e14bd8430c62923256b494145704eedb98343832360c642d9"
+    },
+    {
+      "path": "packaging/stage-licenses.sh",
+      "sha256": "4cfbc9e723115074b616532c9a39c216bb336e3eadbc7e1c7b398f64ffde6bff"
+    },
+    {
+      "path": "packaging/license-source.sha256",
+      "sha256": "3ce5f3f8bdb8aa7c6c43427c43fdd4218aafb389d2a4af382503d00d5af29017"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",

@@ -58,9 +58,23 @@
   {
     "module": "github.com/thingspanel/device-connector-sdk-go",
     "version": "v1.1.0",
-    "license_material": [],
-    "status": "MAINTAINER_CONFIRMED_APACHE2_POLICY; v1.1.0_ARCHIVE_LICENSE_FILE_ABSENT",
-    "note": "SDK ownership and Apache-2.0 selection confirmed by maintainers; licensing commit handled separately, no tag/archive rewrite"
+    "license_material": [
+      {
+        "file": "licenses/github.com/thingspanel/device-connector-sdk-go@v1.1.0/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "file": "licenses/github.com/thingspanel/device-connector-sdk-go@v1.1.0/LICENSE_SCOPE.md",
+        "sha256": "33bac5688a6e1e280af73815822fe749663efe1bf70e610526cef19cbbb4cbcd"
+      }
+    ],
+    "status": "PUBLIC_AFFIRMATIVE_GRANT_COVERS_V1.1.0; HISTORICAL_MODULE_ARCHIVE_LICENSE_FILE_ABSENT",
+    "note": "Official SDK grant b9d144ebf337200717dd606f10512f69ebc5607b expressly includes v1.1.0 source fa39f24ea7bdcbe781029ec515713e7804250134; copies from grant, not historical archive. Original tag and module checksums unchanged.",
+    "source": {
+      "repository": "https://github.com/ThingsPanel/device-connector-sdk-go",
+      "license_grant_commit": "b9d144ebf337200717dd606f10512f69ebc5607b",
+      "covered_source_commit": "fa39f24ea7bdcbe781029ec515713e7804250134"
+    }
   },
   {
     "module": "golang.org/x/crypto",

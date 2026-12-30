@@ -1,0 +1,24 @@
+{
+  "candidate_commit": "a83ebf174b585e13286b8b406effcd0e74cd046c",
+  "candidate_tree": "892cdb7c903ff9bf6fe93499ea6488be12c9d4d5",
+  "catalog_sha256": "8fdf044d2091ff0e40708cfc0b3c84cbc8a8bf6a7adb66638f7964853becc2ab",
+  "contract_review_sha256": "9565a971d76c7b82d8730c71956ad1fdc8e2bd2777d84261e3d0da01aebb5195",
+  "expected_sha256": "bbbd18eaa1616e8e14bd8430c62923256b494145704eedb98343832360c642d9",
+  "fixture_ip": "172.31.219.240",
+  "fixture_port": 15020,
+  "fixture_sha256": "a6f8d85e04846b703712d94bc635afacff78ae198971a7bca221ee28f08b3a72",
+  "foreign_voucher": {
+    "own_device_authorized": true,
+    "owner_reference": "{wrong_ref}"
+  },
+  "owner_config": {
+    "SUNSPEC_OWNER_REFERENCE_SECRET": "{owner_ref}",
+    "SUNSPEC_OWNER_TARGET_JSON": "{\"source_id\":\"lab-sunspec-802\",\"host\":\"172.31.219.240\",\"port\":15020,\"unit_id\":1,\"base_address\":40000,\"timeout_ms\":1000,\"max_registers\":125}",
+    "SUNSPEC_OWNER_TENANT_ID": "{tenant_id}"
+  },
+  "state": "REVIEWED_STOCK_CANDIDATE",
+  "voucher": {
+    "own_device_authorized": true,
+    "owner_reference": "{owner_ref}"
+  }
+}
