@@ -24,7 +24,7 @@
     },
     {
       "path": "device-connector.yaml",
-      "sha256": "e1eb2d61862216cc30ab97cb5761c3e05dfd68be7db8b172bddc3ec6cd729b65"
+      "sha256": "4d1bac84352862a624c432c283ef6b9509d0f991c2d08b22c3383db4eaa12580"
     },
     {
       "path": "driver.go",
@@ -60,7 +60,7 @@
     },
     {
       "path": "plugin-catalog-entry.example.json",
-      "sha256": "c0f669bcc5b3d8d9e4e39a14604cc006f63bce1915fd0098282055058107e01e"
+      "sha256": "8fdf044d2091ff0e40708cfc0b3c84cbc8a8bf6a7adb66638f7964853becc2ab"
     },
     {
       "path": "probe.go",

@@ -1,6 +1,8 @@
-# ThingsPanel SunSpec Modbus TCP 插件
+# ThingsPanel SunSpec Modbus TCP 插件 2.0.0
 
 通过真实 Modbus TCP FC03 读取 `SunS` 标识、Common 模型和后续模型链；应用比例因子并省略未实现值。接入点对应一个明确的主机、端口、Unit ID。SDK/runtime 负责平台认证授权、缓存发现列表、绑定及 MQTT 上报，驱动只实现 `Schema`、`Discover`、`Collect`。
+
+**2.0.0 是需管理员明确迁移的主要版本。** 旧 1.0.0 的主机配置不能直接升级为可信设备。新版本使用管理员指定的私有端点、授权租户与随机接入引用，避免租户表单或回调访问任意网络地址。请先阅读 [安装与迁移指南](docs/INSTALL-MIGRATE-2.0.0.md)。
 
 ## 已实现的范围
 
@@ -11,23 +13,23 @@
 | 111/112/113 | 对应逆变器，IEEE 754 float32 |
 | 201/202/203 | 单相、分相、三相电表，整数和比例因子 |
 | 211/212/213 | 对应电表，IEEE 754 float32 |
-| 802 | 通用 Battery Base（62 寄存器固定长度，只读监测候选，未发布） |
+| 802 | 通用 Battery Base（62 寄存器固定长度，监测） |
 
 模型定义来自 SunSpec 官方仓库，固定到 `90b4a331dcca1d6eac69c1bead952fddcc5852e0`，原始文件存于 `models/` 并嵌入程序。运行期间不下载定义。按设备公布的 `ID,L` 前进，未知模型跳过且在发现描述中列出；只含 Common 或未知模型时明确报错。相同模型多次出现可分别输出。
 
 这是只读实现，支持普通 Modbus TCP，不包含 RTU/串口、TLS/Secure SunSpec、设备控制、设备写入、IP/Unit ID 网段扫描，以及 700 系列、除固定 802 外的储能模型和带重复分组的模型。没有进行 SunSpec 认证或硬件互通验收。
 
-## 802 Battery Base 标准只读候选（未发布）
+## 802 Battery Base 标准监测
 
 采用现有相同 SunSpec 官方模型仓 pin 中的未修改 model_802.json（62 个数据寄存器，不含 ID/L；SHA-256 e0e216bc2abf14214a1ade537ba5ae1a5addd2ff86d0b5d83275b35550152ead，Apache-2.0）。必须位于真实 SunS 链中，且声明长度精确为62；旧短版或其他不明长度不猜测。已有读取路径仍仅 FC03，绝无写操作、控制或电池命令。
 
 - 输出容量 Ah/Wh、充/放电额定功率 W、自放电率 DisChaRte（%WHRtg/天，源模型单位标记 %WHRtg，源描述为每天）、SoC/SoCMin/SoCMax 百分比（%WHRtg），DoD/SoH 百分比、NCyc 循环计数、原始 ChaSt/LocRemCtl/Typ/State 枚举（LocRemCtl 仅反映状态，不是动作）、Hb 电池心跳计数（不据此推断在线）、Evt1/Evt2 标准位图、DC Bus 与 cell 电压 V、最大/最小 cell 电压所在 string/module 原始索引 CellVMaxStr/CellVMaxMod/CellVMinStr/CellVMinMod、实际及限制电流 A、实际总功率 W。保持官方点名、单位和原始正负号；不从 W/A 推断充/放电方向，不换算 AC/DC，不作控制。
 - UINT32 NCyc 高寄存器在前，0xffffffff 省略，合法零计数保留；16位无效值、关联比例因子不合法时省略。SoC/最小/最大声明值超出 0..100 省略；DoD 可以超过100，不错误截断。没有添加 vendor-defined 点或推算值。
 - 32项固定白名单仅标准监测；RW reserve/control、CtrlHb 控制器心跳、request、vendor events、warranty 日期、未列点一律不上报。读取模型跨度包含其寄存器但从不写入，也不向平台暴露可操作字段。
-- 仅合成标准数据，本地 Modbus TCP fixture 测试并没有 LG、Kostal 或其他厂商真机，未承诺任一产品、端口、寄存器基址或认证。须业主已合法授权开放普通 SunSpec Modbus TCP，实际模型信息需由设备厂家和实例核实。部署与平台验收独立；不能把本候选当作已经发布的 P023 LG 专用实现。
+- 适用于开放相应 SunSpec 标准模型的自有设备，实际产品支持型号、固件、端口、寄存器基址及网络能力需由设备厂家和实例核实。普通 Modbus TCP 必须经过设备所有者授权。本版本已在合成 TCP 样本及 ThingsPanel 1.4.10 平台流程中验证，并非任何品牌专用集成或硬件认证。
 - 参考 [SunSpec 802 model](https://github.com/sunspec/models/blob/90b4a331dcca1d6eac69c1bead952fddcc5852e0/json/model_802.json)、[SunSpec Device Information Model Specification](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Device-Information-Model-Specificiation-V1-2-1.pdf) §6.4.1/6.4.2、[Energy Storage Models](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Alliance-Specification-Energy-Storage-ModelsD4rev0.pdf)（Draft 4）。复用现有开放标准；未复制厂商非公开文档或第三方实现。
 
-## 接入点配置（安全运行候选，尚未正式发布）
+## 接入点配置
 
 管理员通过安装器为唯一授权租户设置三个环境变量：`SUNSPEC_OWNER_TENANT_ID`（平台租户 ID）、`SUNSPEC_OWNER_REFERENCE_SECRET`（随机32字节的小写十六进制引用）、`SUNSPEC_OWNER_TARGET_JSON`（秘密配置，唯一设备端点）。以下仅为示例 JSON，地址须由管理员确认实际设备所有者、网络和端口；不使用文档示例作为生产目标。
 
@@ -49,7 +51,7 @@
 
 运行器仅用官方 SDK 1.1.0 Bearer 身份向平台 `/api/v1/plugin/service/access/list` 查询服务 sunspec；CE 1.4.9 源码 `internal/api/service_access.go`、`internal/api/plugin_runtime_identity.go` 校验 service 和 token 的实例身份；平台返回行必须严格匹配管理员租户、接入点 ID、服务插件 ID、唯一引用，绑定还需租户、接入点 ID、enabled/active、实际平台设备号（CE `serviceDeviceNumber`）、外部号以及平台凭证。平台服务创建流程下发的是 username-only token，原生 password 如存在则使用；不从回调取得凭证。每个轮次查询新鲜授权后才可连接指定端点，采集后以及每次 MQTT publish 前再查，异常、歧义、撤权及身份错误立即清除当前范围，停止上报；回调仅取消当前轮次并提示重新核对，不可添加/覆盖授权。SDK access-list 返回值不含本地 CONNECTOR_INSTANCE_ID 或授权租约；当前由受信任的安装器注入实例及托管 Bearer，服务端验证令牌所对应实例及服务，连接器不能从列表自行证明实例字符串相等，也无跨网络操作的原子租约。禁止把用户填写的 voucher 当成实例凭证。平台新鲜检查与网络操作之间仍存在不可避免的短时间窗口，撤权回调取消本轮 TCP；无回调时最长为当前15秒轮次且再次授权失败不得发布。
 
-由于旧 discovery callback 不具备 caller tenant，回调仅可得到短期（15秒）匿名的通用单元发现缓存，且需要随机 owner reference；不返回真实厂商、型号、串号、地址或测量。复制正确引用不能启动设备读或绑定跨租户。首次真实设备发现由已授权的接入点轮次进行，无接入点则无设备访问。设备解绑后当前进程不再发现旧接入点（完整持续撤权请删除接入点、轮换引用并禁用实例；重新绑定需要新的接入点或明确启用）。此限制不等于认证发现接口的改造；正式发布仍需 stock 1.4.10 实际验证。
+由于旧 discovery callback 不具备 caller tenant，回调仅可得到短期（15秒）匿名的通用单元发现缓存，且需要随机 owner reference；不返回真实厂商、型号、串号、地址或测量。复制正确引用不能启动设备读或绑定跨租户。首次真实设备发现由已授权的接入点轮次进行，无接入点则无设备访问。设备解绑后当前进程不再发现旧接入点（完整持续撤权请删除接入点、轮换引用并禁用实例；重新绑定需要新的接入点或明确启用）。此限制不等于认证发现接口的改造；合成样本已通过 stock 1.4.10 的租户隔离、绑定、流转及撤权验证。
 
 - `unit_id`：1–255，不使用广播地址0。
 - `base_address`：Modbus 报文零基地址；建议明确地址；-1 仅在该固定端点上探测40000、0、50000。
@@ -128,10 +130,10 @@ TP_MQTT_BROKER=tcp://mosquitto:1883 \
 本目录保留 `Dockerfile`、`device-connector.yaml`、`plugin-catalog-entry.example.json`。镜像构建示例：
 
 ```sh
-docker build --platform linux/arm64 -t your-registry/sunspec-connector:1.0.0 .
+docker build --platform linux/arm64 -t your-registry/sunspec-connector:2.0.0 .
 ```
 
-发布时替换清单的 `registry.example.com`、目录条目的全零镜像摘要、后端/MQTT 地址，按现有平台安装器流程登记真实镜像；这些是安装材料模板，未构建、推送、安装或部署镜像。健康检查为 `/health`，默认 HTTP 端口 9001。镜像携带 `/licenses` 的第三方许可文件。
+正式安装材料使用签名目录及真实架构摘要；清单中的 `registry.example.invalid` 和全零镜像摘要只作打包占位，禁止直接部署。通过官方安装器设置所需参数及托管身份。健康检查为 `/health`，默认 HTTP 端口 9001。镜像携带 `/licenses` 的第三方许可文件。
 
 ## 验证命令
 
@@ -161,11 +163,11 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null .
 | golang.org/x/net | v0.27.0 | BSD-3-Clause，间接依赖 |
 | golang.org/x/sync | v0.7.0 | BSD-3-Clause，间接依赖 |
 
-除 SDK 模块中未提供的许可外，上表第三方许可副本存于 `licenses/`。所有 Go 依赖固定在独立 `go.mod/go.sum`。当前结果证明本地真实 Modbus TCP 链路和交叉编译可用；真实逆变器/电表、网关行为、平台端到端上报、长时稳定运行仍待验收。
+除 SDK 模块中未提供的许可外，上表第三方许可副本存于 `licenses/`。所有 Go 依赖固定在独立 `go.mod/go.sum`。本地 TCP 合成样本及 Linux 交叉编译验证通过，ThingsPanel 1.4.10（后端1.4.9）原生安装、所有者绑定、当前值、历史值、在线状态、租户隔离、解绑撤权和停用合成测试通过。真实设备型号、固件、现场链路及长时稳定性需按现场条件核实。
 
 ## Source and validation scope
 
-This is an independent source repository. It includes implementation code and development test fixtures; it does not include platform acceptance records, device/tenant data, deployed services, release binaries or signed installation artifacts. Hardware, production platform and container deployment acceptance are not claimed. See [source provenance](PROVENANCE.md).
+This is an independent source repository. It includes implementation code and development test fixtures; it does not include platform acceptance records, device/tenant data, deployed services, release binaries or signed installation artifacts. The isolated stock ThingsPanel 1.4.10 synthetic acceptance is recorded in the migration guide. Physical hardware, production deployment and signed-package acceptance are distinct. See [source provenance](PROVENANCE.md).
 
 ## License
 
