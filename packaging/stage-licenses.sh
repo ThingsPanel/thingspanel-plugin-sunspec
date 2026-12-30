@@ -49,7 +49,7 @@ if [ -f "$goroot/src/crypto/internal/boring/LICENSE" ]; then
     mkdir -p "$out/go-toolchain/crypto/internal/boring"
     cp "$goroot/src/crypto/internal/boring/LICENSE" "$out/go-toolchain/crypto/internal/boring/"
 fi
-# Runtime UID 10001 has read/traverse permissions without needing writable files.
+# Nonroot runtime UID 65534 has read/traverse permissions without needing writable files.
 # Reject symlinks: no external path may be copied into the package.
 if [ -n "$(find "$out" -type l -print)" ]; then echo "unexpected license symlink" >&2; exit 1; fi
 find "$out" -type d -exec chmod 0755 {} +

@@ -8,7 +8,7 @@
     },
     {
       "path": "Dockerfile",
-      "sha256": "7a62c0912b30c8a956252fe174ca8d9e0658201e1f1839929bbdeb28009be266"
+      "sha256": "babc0e71bb4453545985753c9f364dd9d79f78ebffe3753c3d00bdd1d0964c76"
     },
     {
       "path": "cmd/labsim/main.go",
@@ -100,7 +100,7 @@
     },
     {
       "path": "packaging/stage-licenses.sh",
-      "sha256": "d17d6e46e731a9caed82969956eedac44edffa4b671cb08e38341b78020bbcb9"
+      "sha256": "4cfbc9e723115074b616532c9a39c216bb336e3eadbc7e1c7b398f64ffde6bff"
     },
     {
       "path": "packaging/license-source.sha256",
