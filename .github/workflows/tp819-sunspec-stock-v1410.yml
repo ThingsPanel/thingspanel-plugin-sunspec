@@ -1,0 +1,55 @@
+name: SunSpec 802 isolated stock v1.4.10 acceptance (draft)
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  stock:
+    if: github.repository == 'ThingsPanel/thingspanel-plugin-sunspec' && github.event.pull_request.number == 2 && github.event.pull_request.draft == true && github.event.pull_request.head.ref == 'sam/tp819-sunspec-battery802' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      TP819_PROJECT: tp819-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact test candidate and prepare clean source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$GITHUB_HEAD_REF" = sam/tp819-sunspec-battery802
+          export SRC="$RUNNER_TEMP/$TP819_PROJECT-source"
+          test ! -e "$SRC"
+          git init -q "$SRC"
+          git -C "$SRC" fetch --update-shallow --no-tags "$GITHUB_WORKSPACE" 77001234faf41c02fe16c55957833493709637d5
+          git -C "$SRC" checkout --detach FETCH_HEAD
+          test "$(git -C "$SRC" rev-parse HEAD)" = 77001234faf41c02fe16c55957833493709637d5
+          test "$(git -C "$SRC" show -s --format=%T HEAD)" = 17b0c871f9fe256ce58c5fb5fd5af79f7338e346
+          test -z "$(git -C "$SRC" status --porcelain)"
+      - name: Actual isolated synthetic owner lifecycle (no release / no publication)
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          SRC="$RUNNER_TEMP/$TP819_PROJECT-source"
+          export TP819_LAB_DIR="$RUNNER_TEMP/$TP819_PROJECT/stack"
+          export TP819_EVIDENCE="$RUNNER_TEMP/$TP819_PROJECT/evidence"
+          rc=0
+          sudo env "PATH=$PATH" "GITHUB_ACTIONS=$GITHUB_ACTIONS" "GITHUB_EVENT_NAME=$GITHUB_EVENT_NAME" "GITHUB_REPOSITORY=$GITHUB_REPOSITORY" "GITHUB_EVENT_PATH=$GITHUB_EVENT_PATH" "GITHUB_HEAD_REF=$GITHUB_HEAD_REF" "RUNNER_ENVIRONMENT=$RUNNER_ENVIRONMENT" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" "RUNNER_TEMP=$RUNNER_TEMP" "TP819_PROJECT=$TP819_PROJECT" "TP819_LAB_DIR=$TP819_LAB_DIR" "TP819_EVIDENCE=$TP819_EVIDENCE" "TP819_SOURCE=$SRC" "TP819_FIXTURE=$SRC/testdata/battery802-registers.json" "TP819_EXPECTED=$SRC/testdata/battery802-expected-subset.json" "TP819_CATALOG=$SRC/plugin-catalog-entry.example.json" "TP819_PINS=$GITHUB_WORKSPACE/ci/v1410-sunspec/pins.reviewed.json" "TP819_CONTRACT_REVIEW=$GITHUB_WORKSPACE/ci/v1410-sunspec/contract-review.md" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory "GIT_CONFIG_VALUE_0=$SRC" bash ci/v1410-sunspec/run.sh || rc=$?
+          if sudo test -f "$TP819_EVIDENCE/acceptance.txt"; then
+            sudo chown "$(id -u):$(id -g)" "$(dirname "$TP819_LAB_DIR")" "$TP819_EVIDENCE" "$TP819_EVIDENCE/acceptance.txt"
+          fi
+          exit "$rc"
+      - name: Sanitized acceptance evidence (even on failure)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SunSpec-v1410-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/${{ env.TP819_PROJECT }}/evidence/acceptance.txt
+          if-no-files-found: warn
+          retention-days: 14
