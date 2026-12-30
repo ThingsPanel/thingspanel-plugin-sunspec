@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"github.com/ThingsPanel/thingspanel-plugin-sunspec/internal/modbussim"
 	"math"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -60,6 +63,15 @@ func TestBattery802StandardMonitoringOverTCP(t *testing.T) {
 	second[4], second[15], second[16], second[36], second[37], second[39], second[40] = 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff
 	f.Registers = append(f.Registers, second...)
 	f.Registers = append(f.Registers, 65535, 0)
+	raw, e := os.Open("testdata/battery802-registers.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	static, e := modbussim.Load(raw)
+	raw.Close()
+	if e != nil || !reflect.DeepEqual(static, f) {
+		t.Fatal("static fixture drift")
+	}
 	cfg := startFixture(t, f)
 	cfg["max_registers"] = 7 // forces split read.
 	dev, e := Discover(context.Background(), cfg)
@@ -72,6 +84,11 @@ func TestBattery802StandardMonitoringOverTCP(t *testing.T) {
 	}
 	got := out[dev[0].ID]
 	want := map[string]float64{"m802_1_AHRtg": 125, "m802_1_WHRtg": 16000, "m802_1_DisChaRte": 0.17, "m802_1_LocRemCtl": 1, "m802_1_Hb": 0, "m802_1_CellVMax": 4.15, "m802_1_CellVMin": 3.24, "m802_1_CellVMaxStr": 2, "m802_1_CellVMaxMod": 13, "m802_1_CellVMinStr": 4, "m802_1_CellVMinMod": 17, "m802_1_SoC": 62.3, "m802_1_DoD": 115, "m802_1_SoH": 98, "m802_1_NCyc": 65538, "m802_1_Evt1": 0, "m802_1_V": 401.2, "m802_1_A": -12.3, "m802_1_W": -2345, "m802_2_SoC": 0, "m802_2_NCyc": 0, "m802_2_W": 0}
+	rawExpected, e := os.ReadFile("testdata/battery802-expected-subset.json")
+	var staticExpected map[string]float64
+	if e != nil || json.Unmarshal(rawExpected, &staticExpected) != nil || !reflect.DeepEqual(staticExpected, want) {
+		t.Fatal("static expected fixture drift")
+	}
 	for k, v := range want {
 		x, ok := got[k].(float64)
 		if !ok || math.Abs(x-v) > 1e-8 {

@@ -1,6 +1,6 @@
 # ThingsPanel SunSpec Modbus TCP 插件
 
-通过真实 Modbus TCP FC03 读取 `SunS` 标识、Common 模型和后续模型链；应用比例因子并省略未实现值。接入点对应一个明确的主机、端口、Unit ID。SDK/runtime 负责平台发现列表、绑定、凭证及 MQTT 上报，驱动只实现 `Schema`、`Discover`、`Collect`。
+通过真实 Modbus TCP FC03 读取 `SunS` 标识、Common 模型和后续模型链；应用比例因子并省略未实现值。接入点对应一个明确的主机、端口、Unit ID。SDK/runtime 负责平台认证授权、缓存发现列表、绑定及 MQTT 上报，驱动只实现 `Schema`、`Discover`、`Collect`。
 
 ## 已实现的范围
 
@@ -27,30 +27,36 @@
 - 仅合成标准数据，本地 Modbus TCP fixture 测试并没有 LG、Kostal 或其他厂商真机，未承诺任一产品、端口、寄存器基址或认证。须业主已合法授权开放普通 SunSpec Modbus TCP，实际模型信息需由设备厂家和实例核实。部署与平台验收独立；不能把本候选当作已经发布的 P023 LG 专用实现。
 - 参考 [SunSpec 802 model](https://github.com/sunspec/models/blob/90b4a331dcca1d6eac69c1bead952fddcc5852e0/json/model_802.json)、[SunSpec Device Information Model Specification](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Device-Information-Model-Specificiation-V1-2-1.pdf) §6.4.1/6.4.2、[Energy Storage Models](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Alliance-Specification-Energy-Storage-ModelsD4rev0.pdf)（Draft 4）。复用现有开放标准；未复制厂商非公开文档或第三方实现。
 
-## 接入点配置
+## 接入点配置（安全运行候选，尚未正式发布）
 
-在平台的接入点表单填写：
+管理员通过安装器为唯一授权租户设置三个环境变量：`SUNSPEC_OWNER_TENANT_ID`（平台租户 ID）、`SUNSPEC_OWNER_REFERENCE_SECRET`（随机32字节的小写十六进制引用）、`SUNSPEC_OWNER_TARGET_JSON`（秘密配置，唯一设备端点）。以下仅为示例 JSON，地址须由管理员确认实际设备所有者、网络和端口；不使用文档示例作为生产目标。
 
 ```json
 {
   "source_id": "solar-site-a-unit-1",
-  "host": "192.0.2.10",
+  "host": "192.168.1.2",
   "port": 502,
   "unit_id": 1,
-  "base_address": -1,
+  "base_address": 40000,
   "timeout_ms": 3000,
   "max_registers": 125
 }
 ```
 
-上面 IP 为文档示例，需替换成实际设备地址。`source_id` 由 runtime 加到表单，用于隔离不同接入点，绑定后保持不变；驱动不添加该字段。驱动不要求 `remote_id`。`host` 必填，只写主机名或裸 IPv4/IPv6，端口使用独立字段；其余字段省略时使用上例默认值。
+七项皆必填。仅允许单一 RFC1918 IPv4 / IPv6 ULA 字面地址，拒绝域名、公网、回环、链路本地、IPv4映射IPv6和任意 URL；测试专用回环入口不会在正常运行启用。不进行设备/网段扫描。管理员应以防火墙仅放行该设备目标及可信平台服务；普通 Modbus TCP 无传输层鉴权/加密，不宜跨不可信网络。
 
-- `unit_id`：1–255，不使用广播地址 0。TCP 转串口网关是否允许 248–255 取决于网关；常见串口从站为 1–247。
-- `base_address`：**Modbus 报文的零基地址**。默认 `-1` 按 `40000 → 0 → 50000` 查找 `0x5375,0x6e53`；例如手册 1 基编号 40001 通常对应本配置 40000。指定值时只查该地址。候选地址返回 Modbus 异常 02/03 时继续探测；网络错误和其他异常立即报错。
-- `timeout_ms`：100–30000，约束连接及每次请求；同时尊重调用者的上下文截止时间。取消立即关闭本次连接。runtime 的采集调用另有 15 秒总时限。
-- `max_registers`：1–125，较小值可适应只允许短报文的设备。大模型自动拆分读取。
+租户接入点表单只输入管理员提供的 `owner_reference` 和 `own_device_authorized=true`（确认授权）。不能输入主机、端口、Unit ID 或其他网络参数。旧版包含主机等字段的接入点不会自动继承信任，必须重新核对和配置。未配置三项、身份缺失或不匹配的运行实例不允许接入。
 
-每次发现、采集都重新连接并扫描模型链，不缓存地址或比例因子。最多扫描 128 个模型项，必须有 `0xffff,0` 结束标记。已知模型长度不足、越界、错误报文、读失败均返回错误，不返回部分遥测；未知模型不尝试解释其数据。
+运行器仅用官方 SDK 1.1.0 Bearer 身份向平台 `/api/v1/plugin/service/access/list` 查询服务 sunspec；CE 1.4.9 源码 `internal/api/service_access.go`、`internal/api/plugin_runtime_identity.go` 校验 service 和 token 的实例身份；平台返回行必须严格匹配管理员租户、接入点 ID、服务插件 ID、唯一引用，绑定还需租户、接入点 ID、enabled/active、实际平台设备号（CE `serviceDeviceNumber`）、外部号以及平台凭证。平台服务创建流程下发的是 username-only token，原生 password 如存在则使用；不从回调取得凭证。每个轮次查询新鲜授权后才可连接指定端点，采集后以及每次 MQTT publish 前再查，异常、歧义、撤权及身份错误立即清除当前范围，停止上报；回调仅取消当前轮次并提示重新核对，不可添加/覆盖授权。SDK access-list 返回值不含本地 CONNECTOR_INSTANCE_ID 或授权租约；当前由受信任的安装器注入实例及托管 Bearer，服务端验证令牌所对应实例及服务，连接器不能从列表自行证明实例字符串相等，也无跨网络操作的原子租约。禁止把用户填写的 voucher 当成实例凭证。平台新鲜检查与网络操作之间仍存在不可避免的短时间窗口，撤权回调取消本轮 TCP；无回调时最长为当前15秒轮次且再次授权失败不得发布。
+
+由于旧 discovery callback 不具备 caller tenant，回调仅可得到短期（15秒）匿名的通用单元发现缓存，且需要随机 owner reference；不返回真实厂商、型号、串号、地址或测量。复制正确引用不能启动设备读或绑定跨租户。首次真实设备发现由已授权的接入点轮次进行，无接入点则无设备访问。设备解绑后当前进程不再发现旧接入点（完整持续撤权请删除接入点、轮换引用并禁用实例；重新绑定需要新的接入点或明确启用）。此限制不等于认证发现接口的改造；正式发布仍需 stock 1.4.10 实际验证。
+
+- `unit_id`：1–255，不使用广播地址0。
+- `base_address`：Modbus 报文零基地址；建议明确地址；-1 仅在该固定端点上探测40000、0、50000。
+- `timeout_ms`：100–30000，操作超时仍受15秒整个轮次的上限。
+- `max_registers`：1–125，超大模型自动拆分。
+
+读寄存器仍完全使用 FC03；无写入、控制、跨设备自动探索。
 
 ## 设备 ID 和遥测
 
@@ -72,7 +78,7 @@
 }
 ```
 
-完整离线预期见 `testdata/expected-telemetry.json`。点名与单位对应官方模型（如 W 为瓦、WH 为瓦时、Hz 为赫兹，PF 的 Pct 保留百分数单位）；不改换单位。比例计算为 `raw × 10^SF`，SF 必须在 -10…10 内。SF 本身不作为测量上报。
+完整离线预期见 `testdata/expected-telemetry.json`；802 合成寄存器见 `testdata/battery802-registers.json`，独立选定数值预期见 `testdata/battery802-expected-subset.json`。点名与单位对应官方模型（如 W 为瓦、WH 为瓦时、Hz 为赫兹，PF 的 Pct 保留百分数单位）；不改换单位。比例计算为 `raw × 10^SF`，SF 必须在 -10…10 内。SF 本身不作为测量上报。
 
 `int16/sunssf=0x8000`、`uint16/enum16=0xffff`、`bitfield32=0xffffffff`、`acc32=0`、空字符串和浮点 NaN/Inf 均省略。关联 SF 未实现或越界时，相关测量也省略；有效的普通零值和零事件位图保留。枚举、事件位图上报原数值，字符串按高字节优先解码并去掉 NUL 尾部。不会补零、伪造数据或把缺失值换成正常读数。原始数值最多为 32 位整数（含 802 NCyc）或 float32；遥测使用 float64 数值，比例换算可能产生浮点舍入，特别大的缩放后累加值不能保证整数精度。
 
@@ -95,7 +101,7 @@ go run ./cmd/simulator -listen 127.0.0.1:15020 -fixture testdata/sunspec-registe
 go run . -probe-config testdata/access-point.json
 ```
 
-探测命令直接运行生产驱动的 `Discover` 与 `Collect`，输出设备和遥测后退出，不要求平台/MQTT 凭证。样本服务是真实 MBAP/FC03 TCP 服务，驱动不读取样本 JSON，也没有 HTTP/通用 JSON 数据桥接接口。按 Ctrl+C 停止样本服务。
+探测命令仅用于管理员显式本地 CLI 调试，不由平台回调或普通服务进程提供；直接运行生产驱动的 `Discover` 与 `Collect`，输出设备和遥测后退出，不要求平台/MQTT 凭证。样本服务是真实 MBAP/FC03 TCP 服务，驱动不读取样本 JSON，也没有 HTTP/通用 JSON 数据桥接接口。按 Ctrl+C 停止样本服务。
 
 `testdata/sunspec-registers.json` 是明确标记的**人工合成离线寄存器样本**，不是现场抓包。476 个寄存器包含 Common、一个未知厂商模型、两份 101、111、203、213，覆盖负数、正负比例、32 位累加量、合法零及各种未实现值；整数以十进制保存，按高字在前编码到 Modbus 响应。`expected-telemetry.json` 为完整预期输出。
 
@@ -117,7 +123,7 @@ TP_MQTT_BROKER=tcp://mosquitto:1883 \
 ./sunspec-connector
 ```
 
-`TP_PLUGIN_RUNTIME_TOKEN_FILE` 指向安装器提供的真实只读凭证文件，不能用样例字符串替代。可用 `TP_PLUGIN_RUNTIME_TOKEN` 替代文件。设备 MQTT token 由平台绑定流程提供。
+`TP_PLUGIN_RUNTIME_TOKEN_FILE` 指向安装器提供的真实只读凭证文件，不能用样例字符串替代。可用 `TP_PLUGIN_RUNTIME_TOKEN` 替代文件。设备 MQTT token 由平台绑定流程提供。启动前管理员需通过安装器配置上述三个 SUNSPEC_OWNER_* 变量，不在公共清单写入真实值。
 
 本目录保留 `Dockerfile`、`device-connector.yaml`、`plugin-catalog-entry.example.json`。镜像构建示例：
 
@@ -135,7 +141,7 @@ go vet ./...
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null .
 ```
 
-测试在回环 TCP 上模拟上游，实际调用两个驱动入口，还经 SDK `ListDevices` 验证发现映射：覆盖全部 12 个测量模型、65/66 Common、三种标准基址、Unit 126、1/16/23 寄存器拆包、重复模型、负比例、未实现/越界 SF、NaN/Inf、未知模型、模型链缺失/越界/上限、报文长度/事务号/协议号/Unit/功能码/字节数错误、Modbus 异常、超时及取消。测试不访问外部设备。原有绑定生命周期测试保留。
+测试在回环 TCP 上模拟上游，实际调用两个驱动入口，还经 SDK `ListDevices` 验证发现映射：覆盖全部 12 个测量模型、65/66 Common、三种标准基址、Unit 126、1/16/23 寄存器拆包、重复模型、负比例、未实现/越界 SF、NaN/Inf、未知模型、模型链缺失/越界/上限、报文长度/事务号/协议号/Unit/功能码/字节数错误、Modbus 异常、超时及取消。测试不访问外部设备。安全生命周期测试验证真实 SDK 鉴权请求、回调隔离、拒绝公网/域名、平台设备号与租户校验、撤权和错误时丢弃绑定等。
 
 ## 官方参考与依赖
 

@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/ThingsPanel/thingspanel-plugin-sunspec/internal/modbussim"
-	sdk "github.com/thingspanel/device-connector-sdk-go"
 )
 
 func fixture(t *testing.T) modbussim.Fixture {
@@ -84,28 +83,6 @@ func TestOfflineDiscoverCollect(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(devices, again) {
 			t.Fatalf("unstable discovery: %v %v", again, err)
 		}
-	}
-}
-func TestSDKDeviceListUsesRealDiscovery(t *testing.T) {
-	cfg := startFixture(t, fixture(t))
-	cfg["source_id"] = "offline-a"
-	h := newHandler(sdk.ConnectorInfo{})
-	out, err := h.ListDevices(context.Background(), sdk.DeviceListRequest{Voucher: marshal(cfg), Page: 1, PageSize: 10})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if out.Total != 1 || len(out.List) != 1 || out.List[0].ProtocolConfig != `{"remote_id":"unit-1"}` || out.List[0].DeviceNumber != deviceNumber("offline-a", "unit-1") {
-		t.Fatalf("bad SDK discovery: %+v", out)
-	}
-	form, err := h.FormConfig(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := form.Schema["properties"].(map[string]any)["source_id"]; !ok {
-		t.Fatal("runtime source_id missing")
-	}
-	if _, ok := Schema()["properties"].(map[string]any)["source_id"]; ok {
-		t.Fatal("driver must not own source_id")
 	}
 }
 func TestBaseProbingAndSingleRegisterChunks(t *testing.T) {

@@ -33,5 +33,24 @@
   },
   "identity": {
     "token_env": "TP_PLUGIN_RUNTIME_TOKEN"
+  },
+  "env_user": {
+    "SUNSPEC_OWNER_TENANT_ID": {
+      "required": true,
+      "secret": false,
+      "description": "Exactly one authorized ThingsPanel tenant ID.",
+      "pattern": "[A-Za-z0-9_-]{1,128}"
+    },
+    "SUNSPEC_OWNER_REFERENCE_SECRET": {
+      "required": true,
+      "secret": true,
+      "description": "Random 32-byte opaque reference, owner only.",
+      "pattern": "[0-9a-f]{64}"
+    },
+    "SUNSPEC_OWNER_TARGET_JSON": {
+      "required": true,
+      "secret": true,
+      "description": "Exact operator-approved private literal endpoint + source_id, port, unit_id, base_address, timeout_ms, max_registers; no DNS or public hosts."
+    }
   }
 }

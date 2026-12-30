@@ -32,7 +32,7 @@
     },
     {
       "path": "driver_test.go",
-      "sha256": "a8ef474a261dfc2f43adfbc43ee54a0f5e37086f063014459dd0de09cceb0066"
+      "sha256": "6aa27b45b7d432c8d7499cc7af7c1db3448f3b8354039ca8303c0869673ce5e1"
     },
     {
       "path": "forms.go",
@@ -56,11 +56,11 @@
     },
     {
       "path": "main.go",
-      "sha256": "bf4aa74fb20c01e7745990696a377a9ac72eca07ef9bca89a1a8b9287d3bea73"
+      "sha256": "04d22b3ddc4f111fef5dc15f68fee54a11fe3023c841dfc6997b32c6743c2581"
     },
     {
       "path": "plugin-catalog-entry.example.json",
-      "sha256": "19e8cabf85fdd19e5a3ceda355c8923f4209a33af599c2d5e4590a37e689a781"
+      "sha256": "c0f669bcc5b3d8d9e4e39a14604cc006f63bce1915fd0098282055058107e01e"
     },
     {
       "path": "probe.go",
@@ -68,15 +68,15 @@
     },
     {
       "path": "reconcile.go",
-      "sha256": "6f81cb5fd89ace8c2fdccfd37ffd5c591853981fa26053f7ae0cc1db796a5843"
+      "sha256": "80ba073d4a8184f7ae7b97ebc9da0455704c50c0a39befebbf8a5f1bd6cd54d0"
     },
     {
       "path": "runtime.go",
-      "sha256": "8f00497b436fe4775b976791705503342324141d937ec2cf2466d984e1bc605d"
+      "sha256": "a10fd5aeccd6bfd6dcf60e329ae87d0cc7dbfeaad5004e19a24f484bba8ad15c"
     },
     {
       "path": "runtime_test.go",
-      "sha256": "9c06046bfdc7f375e79663608659253178a5e73e1e8b38027c3ffd349e135273"
+      "sha256": "243d9bd6c44773ffae3d814b0ea6a275c4c1a4ad54654d45c5ce5e39cdbd1f49"
     },
     {
       "path": ".gitignore",
@@ -84,7 +84,19 @@
     },
     {
       "path": "battery802_test.go",
-      "sha256": "1f32203c37bf1419aaf234f359ac8fcf816bd3c6139611a0d86af9858299638c"
+      "sha256": "12008ddf34f6e1263d5d34b67ae8e7889f05dd0fa3874413b41f99cadb7ee844"
+    },
+    {
+      "path": "owner.go",
+      "sha256": "1221e8b8c3611b0a9ee99bb35c2a08e9e2462715b6d3da4567988178a8497d45"
+    },
+    {
+      "path": "testdata/battery802-registers.json",
+      "sha256": "a6f8d85e04846b703712d94bc635afacff78ae198971a7bca221ee28f08b3a72"
+    },
+    {
+      "path": "testdata/battery802-expected-subset.json",
+      "sha256": "bbbd18eaa1616e8e14bd8430c62923256b494145704eedb98343832360c642d9"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",
