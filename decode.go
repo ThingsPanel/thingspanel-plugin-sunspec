@@ -13,10 +13,11 @@ import (
 var modelFiles embed.FS
 
 type pointDef struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
-	Size int    `json:"size"`
-	SF   string `json:"sf"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Size   int    `json:"size"`
+	SF     string `json:"sf"`
+	Access string `json:"access"`
 }
 type modelDef struct {
 	ID    int `json:"id"`
@@ -54,6 +55,18 @@ func loadDefinitions() map[int]modelDef {
 	}
 	return out
 }
+
+// Model 802 uses a fixed 62-register battery base group. Deliberately
+// publish only standard monitoring points, never control/setpoint or vendor
+// request fields. Other model output is unchanged.
+var battery802Monitor = map[string]bool{
+	"AHRtg": true, "WHRtg": true, "WChaRteMax": true, "WDisChaRteMax": true,
+	"SoCMax": true, "SoCMin": true, "SoC": true, "DoD": true, "SoH": true, "NCyc": true,
+	"ChaSt": true, "Typ": true, "State": true, "Evt1": true, "Evt2": true,
+	"V": true, "VMax": true, "VMin": true, "CellVMax": true, "CellVMin": true, "CellVAvg": true,
+	"A": true, "AChaMax": true, "ADisChaMax": true, "W": true,
+}
+
 func decodeModel(def modelDef, regs []uint16) (map[string]any, error) {
 	raw := map[string]any{}
 	offset := 0
@@ -79,12 +92,18 @@ func decodeModel(def modelDef, regs []uint16) (map[string]any, error) {
 		if !ok || p.Type == "sunssf" || p.Type == "pad" {
 			continue
 		}
+		if def.ID == 802 && (!battery802Monitor[p.Name] || p.Access == "RW") {
+			continue
+		}
 		if p.SF != "" {
 			factor, valid := raw[p.SF].(float64)
 			if !valid || factor < -10 || factor > 10 {
 				continue
 			}
 			v = v.(float64) * math.Pow10(int(factor))
+		}
+		if def.ID == 802 && (p.Name == "SoC" || p.Name == "SoCMin" || p.Name == "SoCMax") && (v.(float64) < 0 || v.(float64) > 100) {
+			continue
 		}
 		out[p.Name] = v
 	}
@@ -118,7 +137,7 @@ func decodePoint(p pointDef, regs []uint16) (any, bool, error) {
 	case "int16", "sunssf":
 		n = float64(int16(regs[0]))
 		valid = regs[0] != 0x8000
-	case "acc32", "bitfield32", "float32":
+	case "uint32", "acc32", "bitfield32", "float32":
 		if len(regs) != 2 {
 			return nil, false, fmt.Errorf("invalid 32-bit point %s", p.Name)
 		}
@@ -127,7 +146,7 @@ func decodePoint(p pointDef, regs []uint16) (any, bool, error) {
 		switch p.Type {
 		case "acc32":
 			valid = u != 0
-		case "bitfield32":
+		case "uint32", "bitfield32":
 			valid = u != 0xffffffff
 		case "float32":
 			n = float64(math.Float32frombits(u))

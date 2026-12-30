@@ -20,7 +20,7 @@
     },
     {
       "path": "decode.go",
-      "sha256": "e2f187cab133b31dbba6e8a5b69e89c8b820b9253ff44bb5c1226f39fc98bfd7"
+      "sha256": "9de1a68e1202812a71759790161f4891bec7a0b67311f20f42a83b7844f51e94"
     },
     {
       "path": "device-connector.yaml",
@@ -28,7 +28,7 @@
     },
     {
       "path": "driver.go",
-      "sha256": "a378a36d5eddaf4676487622fdf1c41e71b907b033e4939d1abfe5e828520818"
+      "sha256": "e99808c1551160141d73b39ca532650c8dae286f0e2e368ada130e70f761c86a"
     },
     {
       "path": "driver_test.go",
@@ -81,6 +81,10 @@
     {
       "path": ".gitignore",
       "sha256": "689cc5bca214bb2507802dc846eb098308d346ebfe5b694ac3c9493396aebe0f"
+    },
+    {
+      "path": "battery802_test.go",
+      "sha256": "62620302445197f3da02040cd5ec0d8a88da3211938854671902bbab57e50cd4"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",

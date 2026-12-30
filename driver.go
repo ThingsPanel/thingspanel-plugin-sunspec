@@ -291,6 +291,9 @@ func scanModels(r registerReader, c accessConfig) (sunDevice, error) {
 			if id == 1 {
 				minimum = 65
 			}
+			if id == 802 && length != minimum {
+				return d, fmt.Errorf("model 802 unsupported length %d (expected %d)", length, minimum)
+			}
 			if length < minimum {
 				return d, fmt.Errorf("model %d length %d is shorter than required %d", id, length, minimum)
 			}

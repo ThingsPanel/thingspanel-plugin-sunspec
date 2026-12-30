@@ -11,10 +11,21 @@
 | 111/112/113 | 对应逆变器，IEEE 754 float32 |
 | 201/202/203 | 单相、分相、三相电表，整数和比例因子 |
 | 211/212/213 | 对应电表，IEEE 754 float32 |
+| 802 | 通用 Battery Base（62 寄存器固定长度，只读监测候选，未发布） |
 
 模型定义来自 SunSpec 官方仓库，固定到 `90b4a331dcca1d6eac69c1bead952fddcc5852e0`，原始文件存于 `models/` 并嵌入程序。运行期间不下载定义。按设备公布的 `ID,L` 前进，未知模型跳过且在发现描述中列出；只含 Common 或未知模型时明确报错。相同模型多次出现可分别输出。
 
-这是只读实现，支持普通 Modbus TCP，不包含 RTU/串口、TLS/Secure SunSpec、设备控制、设备写入、IP/Unit ID 网段扫描，以及 700 系列、储能和带重复分组的模型。没有进行 SunSpec 认证或硬件互通验收。
+这是只读实现，支持普通 Modbus TCP，不包含 RTU/串口、TLS/Secure SunSpec、设备控制、设备写入、IP/Unit ID 网段扫描，以及 700 系列、除固定 802 外的储能模型和带重复分组的模型。没有进行 SunSpec 认证或硬件互通验收。
+
+## 802 Battery Base 标准只读候选（未发布）
+
+采用现有相同 SunSpec 官方模型仓 pin 中的未修改 model_802.json（62 个数据寄存器，不含 ID/L；SHA-256 e0e216bc2abf14214a1ade537ba5ae1a5addd2ff86d0b5d83275b35550152ead，Apache-2.0）。必须位于真实 SunS 链中，且声明长度精确为62；旧短版或其他不明长度不猜测。已有读取路径仍仅 FC03，绝无写操作、控制或电池命令。
+
+- 输出容量 Ah/Wh、充/放电额定功率 W、SoC/SoCMin/SoCMax 百分比（%WHRtg），DoD/SoH 百分比、NCyc 循环计数、原始 ChaSt/Typ/State 枚举、Evt1/Evt2 标准位图、DC Bus 与 cell 电压 V、实际及限制电流 A、实际总功率 W。保持官方点名、单位和原始正负号；不从 W/A 推断充/放电方向，不换算 AC/DC，不作控制。
+- UINT32 NCyc 高寄存器在前，0xffffffff 省略，合法零计数保留；16位无效值、关联比例因子不合法时省略。SoC/最小/最大声明值超出 0..100 省略；DoD 可以超过100，不错误截断。没有添加 vendor-defined 点或推算值。
+- 固定白名单仅标准监测；RW reserve/control、heartbeat/controller、request、vendor events、warranty 日期、未列点一律不上报。读取模型跨度包含其寄存器但从不写入，也不向平台暴露可操作字段。
+- 仅合成标准数据，本地 Modbus TCP fixture 测试并没有 LG、Kostal 或其他厂商真机，未承诺任一产品、端口、寄存器基址或认证。须业主已合法授权开放普通 SunSpec Modbus TCP，实际模型信息需由设备厂家和实例核实。部署与平台验收独立；不能把本候选当作已经发布的 P023 LG 专用实现。
+- 参考 [SunSpec 802 model](https://github.com/sunspec/models/blob/90b4a331dcca1d6eac69c1bead952fddcc5852e0/json/model_802.json)、[SunSpec Device Information Model Specification](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Device-Information-Model-Specificiation-V1-2-1.pdf) §6.4.1/6.4.2、[Energy Storage Models](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Alliance-Specification-Energy-Storage-ModelsD4rev0.pdf)（Draft 4）。复用现有开放标准；未复制厂商非公开文档或第三方实现。
 
 ## 接入点配置
 
@@ -63,7 +74,7 @@
 
 完整离线预期见 `testdata/expected-telemetry.json`。点名与单位对应官方模型（如 W 为瓦、WH 为瓦时、Hz 为赫兹，PF 的 Pct 保留百分数单位）；不改换单位。比例计算为 `raw × 10^SF`，SF 必须在 -10…10 内。SF 本身不作为测量上报。
 
-`int16/sunssf=0x8000`、`uint16/enum16=0xffff`、`bitfield32=0xffffffff`、`acc32=0`、空字符串和浮点 NaN/Inf 均省略。关联 SF 未实现或越界时，相关测量也省略；有效的普通零值和零事件位图保留。枚举、事件位图上报原数值，字符串按高字节优先解码并去掉 NUL 尾部。不会补零、伪造数据或把缺失值换成正常读数。原始数值最多为 32 位整数或 float32；遥测使用 float64 数值，比例换算可能产生浮点舍入，特别大的缩放后累加值不能保证整数精度。
+`int16/sunssf=0x8000`、`uint16/enum16=0xffff`、`bitfield32=0xffffffff`、`acc32=0`、空字符串和浮点 NaN/Inf 均省略。关联 SF 未实现或越界时，相关测量也省略；有效的普通零值和零事件位图保留。枚举、事件位图上报原数值，字符串按高字节优先解码并去掉 NUL 尾部。不会补零、伪造数据或把缺失值换成正常读数。原始数值最多为 32 位整数（含 802 NCyc）或 float32；遥测使用 float64 数值，比例换算可能产生浮点舍入，特别大的缩放后累加值不能保证整数精度。
 
 读取多个请求不保证同一时刻的硬件快照。若设备重排相同模型的实例，出现序号所代表的测点也可能变化，需要重新核对平台属性映射。已知模型多出的尾部寄存器忽略，但按设备声明长度推进模型链。
 
