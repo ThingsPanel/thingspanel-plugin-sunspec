@@ -133,7 +133,7 @@ TP_MQTT_BROKER=tcp://mosquitto:1883 \
 docker build --platform linux/arm64 -t your-registry/sunspec-connector:2.0.0 .
 ```
 
-正式安装材料使用签名目录及真实架构摘要；清单中的 `registry.example.invalid` 和全零镜像摘要只作打包占位，禁止直接部署。通过官方安装器设置所需参数及托管身份。健康检查为 `/health`，默认 HTTP 端口 9001。镜像携带 `/licenses` 的第三方许可文件。
+正式安装材料使用签名目录及真实架构摘要；清单中的 `registry.example.invalid` 和全零镜像摘要只作打包占位，禁止直接部署。通过官方安装器设置所需参数及托管身份。健康检查为 `/health`，默认 HTTP 端口 9001。镜像构建步骤从实际 Go 工具链及源码中整理 `/licenses`，包含首方 Apache2、SDK 官方授权原文、完整第三方许可/清单、SunSpec 模型原件及许可，以及实际 Go 工具链的许可和专利声明。
 
 ## 验证命令
 
@@ -157,13 +157,13 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /dev/null .
 | github.com/goburrow/modbus | v0.1.0 | BSD-3-Clause |
 | github.com/goburrow/serial | v0.1.0 | BSD-3-Clause；Modbus 库的间接依赖，插件不启用串口 |
 | SunSpec 官方模型定义 | commit 90b4a331… | Apache-2.0；`models/LICENSE`，未修改 JSON |
-| github.com/thingspanel/device-connector-sdk-go | v1.1.0 | 沿用初始模块版本；下载的模块包未包含 LICENSE，未据此认定许可，分发前由主项目确认 |
+| github.com/thingspanel/device-connector-sdk-go | v1.1.0 | Apache-2.0；原模块包未包含 LICENSE；另行官方授权 b9d144eb 明确覆盖 v1.1.0 并随分发提供 |
 | github.com/eclipse/paho.mqtt.golang | v1.5.0 | EPL-2.0 / EDL-1.0 双许可，沿用 runtime 依赖 |
 | github.com/gorilla/websocket | v1.5.3 | BSD-2-Clause，间接依赖 |
 | golang.org/x/net | v0.27.0 | BSD-3-Clause，间接依赖 |
 | golang.org/x/sync | v0.7.0 | BSD-3-Clause，间接依赖 |
 
-除 SDK 模块中未提供的许可外，上表第三方许可副本存于 `licenses/`。所有 Go 依赖固定在独立 `go.mod/go.sum`。本地 TCP 合成样本及 Linux 交叉编译验证通过，ThingsPanel 1.4.10（后端1.4.9）原生安装、所有者绑定、当前值、历史值、在线状态、租户隔离、解绑撤权和停用合成测试通过。真实设备型号、固件、现场链路及长时稳定性需按现场条件核实。
+上表第三方许可副本存于 `licenses/` / `third_party/licenses/`；SDK 的历史模块未加文件，另行明确覆盖 v1.1.0 的官方许可证与范围声明随包提供。所有 Go 依赖固定在独立 `go.mod/go.sum`。本地 TCP 合成样本及 Linux 交叉编译验证通过，ThingsPanel 1.4.10（后端1.4.9）原生安装、所有者绑定、当前值、历史值、在线状态、租户隔离、解绑撤权和停用合成测试通过。真实设备型号、固件、现场链路及长时稳定性需按现场条件核实。
 
 ## Source and validation scope
 
@@ -173,4 +173,4 @@ This is an independent source repository. It includes implementation code and de
 
 The ThingsPanel-owned code and build files explicitly listed in [LICENSE_SCOPE.json](LICENSE_SCOPE.json) use [Apache-2.0](LICENSE). Third-party libraries, schemas, models, generated bindings and their copyright/NOTICE files retain their original licenses; see [LICENSE_SCOPE.md](LICENSE_SCOPE.md) and third_party/. No third-party ownership is inferred from repository hosting.
 
-The maintainers have confirmed that the ThingsPanel SDK is their own component and have selected Apache-2.0 for it; the SDK licensing commit is maintained separately. The pinned v1.1.0 module archive did not contain a LICENSE file. This repository does not rewrite that tag/archive or claim the historic archive contained a file it did not contain. See the [official SDK repository](https://github.com/ThingsPanel/device-connector-sdk-go). Paid support or hosted services do not change the source license.
+The SDK repository's affirmative [Apache-2.0 scope grant](https://github.com/ThingsPanel/device-connector-sdk-go/blob/b9d144ebf337200717dd606f10512f69ebc5607b/LICENSE_SCOPE.md) expressly covers v1.1.0 source fa39f24ea7bdcbe781029ec515713e7804250134; exact LICENSE and LICENSE_SCOPE copies accompany distribution. The pinned v1.1.0 module archive did not contain a LICENSE file. This repository does not rewrite that tag/archive or claim the historic archive contained a file it did not contain. See the [official SDK repository](https://github.com/ThingsPanel/device-connector-sdk-go). Paid support or hosted services do not change the source license.

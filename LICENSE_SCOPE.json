@@ -8,7 +8,7 @@
     },
     {
       "path": "Dockerfile",
-      "sha256": "895e1075bd8a4c985cdf8577f4b8f17cdbf72a0ae80f14bf0ccd105fc0b5fdab"
+      "sha256": "7a62c0912b30c8a956252fe174ca8d9e0658201e1f1839929bbdeb28009be266"
     },
     {
       "path": "cmd/labsim/main.go",
@@ -97,6 +97,14 @@
     {
       "path": "testdata/battery802-expected-subset.json",
       "sha256": "bbbd18eaa1616e8e14bd8430c62923256b494145704eedb98343832360c642d9"
+    },
+    {
+      "path": "packaging/stage-licenses.sh",
+      "sha256": "d17d6e46e731a9caed82969956eedac44edffa4b671cb08e38341b78020bbcb9"
+    },
+    {
+      "path": "packaging/license-source.sha256",
+      "sha256": "3ce5f3f8bdb8aa7c6c43427c43fdd4218aafb389d2a4af382503d00d5af29017"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",
