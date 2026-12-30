@@ -16,6 +16,9 @@ step(){ STAGE="$1"; shift; note "START $STAGE"; "$@" > "$BASE/private/$STAGE.log
 finish(){
  rc=$?;set +e
  if ((rc));then note "FAIL $STAGE exit=$rc; private logs withheld";fi
+ if [[ -f "$BASE/private/exact-candidate-peer-network.log" ]]; then
+  grep -E '^FAIL PEER GATE (network-inspect|network-topology|bridge-filter-read|bridge-filter-modprobe|bridge-filter-enable|bridge-filter-readback|candidate-inspect|candidate-network|candidate-image|candidate-rootless|compose-backend|backend-network|backend-alias|compose-broker-owner|broker-owner-network|broker-owner-alias|compose-mosquitto|mosquitto-namespace|fixture-inspect|fixture-network|fixture-ip|peer-uniqueness|iptables-chain-create|iptables-rule-add|iptables-jump|iptables-readback|peer-journal|preflight-input|unexpected)$' "$BASE/private/exact-candidate-peer-network.log" >> "$E" || true
+ fi
  for f in actual-owner-install actual-owner-bind actual-owner-readback; do
   [[ ! -f "$BASE/private/$f.log" ]] || grep -E '^PASS GATE (missing target pending configuration zero wire|owner voucher form excludes target and secrets|owner wrong reference and opt out no wire|exact enabled rootless image and zero preaccess wire|foreign wrong authorization has no wire|foreign copied reference and forged binding no wire or telemetry|ordinary owner discovery binding and foreign denial|actual current|actual history|actual online|foreign owner no current or history|independent FC03 counts and no nonread requests|unbind and access revoke no subsequent reads|normal disable and no running candidate|backend Agent logs do not contain fixture secrets)$' "$BASE/private/$f.log" >> "$E" || true
  done
@@ -39,8 +42,9 @@ PY
   if [[ -f "$BASE/private/peer-fence.json" ]];then
    python3 - "$BASE/private/peer-fence.json" <<'PY' >/dev/null 2>&1
 import json,sys,subprocess
-p=json.load(open(sys.argv[1]));subprocess.run(['iptables','-D','DOCKER-USER','-s',p['source'],'-m','comment','--comment',p['tag'],'-j',p['chain']],check=True)
-subprocess.run(['iptables','-F',p['chain']],check=True);subprocess.run(['iptables','-X',p['chain']],check=True)
+p=json.load(open(sys.argv[1]));base=['iptables','--wait','10'];jump=['DOCKER-USER','-s',p['source'],'-m','comment','--comment',p['tag'],'-j',p['chain']]
+if subprocess.run(base+['-C']+jump).returncode==0:subprocess.run(base+['-D']+jump,check=True)
+subprocess.run(base+['-F',p['chain']],check=True);subprocess.run(base+['-X',p['chain']],check=True)
 PY
   fi
   if [[ -f "$BASE/private/egress-deny-installed" ]];then
