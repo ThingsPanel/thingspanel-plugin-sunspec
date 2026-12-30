@@ -38,7 +38,7 @@ def local_files(p,source,fixture,expected,catalog,review):
     for k,path in [('fixture_sha256',fixture),('expected_sha256',expected),('catalog_sha256',catalog),('contract_review_sha256',review)]:
         if digest(path)!=p[k]:raise ValueError('mismatched '+k)
     c=json.loads(pathlib.Path(catalog).read_text())
-    if c.get('id')!='sunspec' or c.get('kind')!='service' or c.get('platform',{}).get('service_identifier')!='sunspec' or c.get('identity',{}).get('token_env')!='TP_PLUGIN_RUNTIME_TOKEN':raise ValueError('catalog scope')
+    if c.get('id')!='sunspec' or c.get('version')!='2.0.0' or c.get('kind')!='service' or c.get('platform',{}).get('service_identifier')!='sunspec' or c.get('identity',{}).get('token_env')!='TP_PLUGIN_RUNTIME_TOKEN':raise ValueError('catalog scope')
     if c.get('platform',{}).get('service_plugin',{}).get('service_type')!=2:raise ValueError('service binding')
     if not isinstance(c.get('env_user'),dict) or set(c['env_user'])!=set(p['owner_config']):raise ValueError('catalog user field keys')
     for k,secret in {'SUNSPEC_OWNER_TENANT_ID':False,'SUNSPEC_OWNER_REFERENCE_SECRET':True,'SUNSPEC_OWNER_TARGET_JSON':True}.items():

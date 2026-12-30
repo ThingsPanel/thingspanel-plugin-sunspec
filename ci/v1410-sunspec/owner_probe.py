@@ -84,7 +84,7 @@ if phase=='install':
  save_private(STATE,st);before=wait(counters,30);assert all(v==0 for v in before.values())
  req=fields(st,owner)
  cat=[x for x in api('GET','/api/v1/plugin/catalog',admin) if x.get('id')=='sunspec'];assert len(cat)==1 and not cat[0].get('installation')
- assert set(req)==set(cat[0]['fields']) and cat[0].get('version')=='1.0.0-lab.7700123'
+ assert set(req)==set(cat[0]['fields']) and cat[0].get('version')=='2.0.0-lab.a83ebf1'
  assert cat[0]['fields']['SUNSPEC_OWNER_REFERENCE_SECRET']['secret']
  assert not cat[0]['fields']['SUNSPEC_OWNER_TENANT_ID']['secret']
  assert cat[0]['fields']['SUNSPEC_OWNER_TARGET_JSON']['secret']
@@ -101,7 +101,7 @@ if phase=='install':
  row=wait(enabled,300);assert set(row['secrets_set'])=={'SUNSPEC_OWNER_REFERENCE_SECRET','SUNSPEC_OWNER_TARGET_JSON'} and row['config']=={'SUNSPEC_OWNER_TENANT_ID':owner}
  led=json.loads(run('docker','exec','tp-agent-'+PROJECT,'cat','/run/agent/state/state.json.activation'))
  cid=led['instances']['sunspec']['container_id'];assert re.fullmatch(r'[0-9a-f]{64}',cid)
- x=json.loads(run('docker','inspect',cid))[0];assert x['State']['Running'] and x['Config']['User'] not in ('','root','0','0:0')
+ x=json.loads(run('docker','inspect',cid))[0];assert x['State']['Running'] and x['Config']['User']=='65534:65534'
  assert x['Image']==run('docker','image','inspect',PROJECT+'-sunspec:local','--format','{{.Id}}').strip()
  assert x['HostConfig']['ReadonlyRootfs'] and 'ALL' in x['HostConfig']['CapDrop'] and not x['Mounts']
  e=dict(v.split('=',1) for v in x['Config']['Env'] if '=' in v);assert all(e.get(k)==v for k,v in req.items())

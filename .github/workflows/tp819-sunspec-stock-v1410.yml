@@ -27,10 +27,10 @@ jobs:
           export SRC="$RUNNER_TEMP/$TP819_PROJECT-source"
           test ! -e "$SRC"
           git init -q "$SRC"
-          git -C "$SRC" fetch --update-shallow --no-tags "$GITHUB_WORKSPACE" 77001234faf41c02fe16c55957833493709637d5
+          git -C "$SRC" fetch --update-shallow --no-tags "$GITHUB_WORKSPACE" a83ebf174b585e13286b8b406effcd0e74cd046c
           git -C "$SRC" checkout --detach FETCH_HEAD
-          test "$(git -C "$SRC" rev-parse HEAD)" = 77001234faf41c02fe16c55957833493709637d5
-          test "$(git -C "$SRC" show -s --format=%T HEAD)" = 17b0c871f9fe256ce58c5fb5fd5af79f7338e346
+          test "$(git -C "$SRC" rev-parse HEAD)" = a83ebf174b585e13286b8b406effcd0e74cd046c
+          test "$(git -C "$SRC" show -s --format=%T HEAD)" = 892cdb7c903ff9bf6fe93499ea6488be12c9d4d5
           test -z "$(git -C "$SRC" status --porcelain)"
       - name: Actual isolated synthetic owner lifecycle (no release / no publication)
         shell: bash
