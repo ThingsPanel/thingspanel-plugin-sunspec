@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
+  actions: read
 jobs:
   stock:
     if: github.repository == 'ThingsPanel/thingspanel-plugin-sunspec' && github.event.pull_request.number == 2 && github.event.pull_request.draft == true && github.event.pull_request.head.ref == 'sam/tp819-sunspec-battery802' && github.event.pull_request.head.repo.full_name == github.repository
@@ -32,6 +33,19 @@ jobs:
           test "$(git -C "$SRC" rev-parse HEAD)" = a83ebf174b585e13286b8b406effcd0e74cd046c
           test "$(git -C "$SRC" show -s --format=%T HEAD)" = 892cdb7c903ff9bf6fe93499ea6488be12c9d4d5
           test -z "$(git -C "$SRC" status --porcelain)"
+      - name: Fetch exact already-reviewed native AMD64 artifact only
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          dest="$RUNNER_TEMP/$TP819_PROJECT-native.zip"
+          test ! -e "$dest"
+          umask 077
+          gh api repos/ThingsPanel/thingspanel-plugin-sunspec/actions/artifacts/18208864944 --jq '.id == 18208864944 and .name == "SunSpec-v200-amd64-52675506726-1" and .workflow_run.id == 52675506726 and .expired == false and .size_in_bytes == 4041179 and .digest == "sha256:fccd5b23ef25cefb93a70cf62ba37061d120cfac40cfe5bfe541ff8110358574"' | grep -Fx true
+          gh api repos/ThingsPanel/thingspanel-plugin-sunspec/actions/artifacts/18208864944/zip > "$dest"
+          printf '%s  %s\n' fccd5b23ef25cefb93a70cf62ba37061d120cfac40cfe5bfe541ff8110358574 "$dest" | sha256sum -c -
       - name: Actual isolated synthetic owner lifecycle (no release / no publication)
         shell: bash
         run: |

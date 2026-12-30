@@ -22,9 +22,11 @@ finish(){
  for f in actual-owner-install actual-owner-bind actual-owner-readback; do
   [[ ! -f "$BASE/private/$f.log" ]] || grep -E '^PASS GATE (missing target pending configuration zero wire|owner voucher form excludes target and secrets|owner wrong reference and opt out no wire|exact enabled rootless image and zero preaccess wire|foreign wrong authorization has no wire|foreign copied reference and forged binding no wire or telemetry|ordinary owner discovery binding and foreign denial|actual current|actual history|actual online|foreign owner no current or history|independent FC03 counts and no nonread requests|unbind and access revoke no subsequent reads|normal disable and no running candidate|backend Agent logs do not contain fixture secrets)$' "$BASE/private/$f.log" >> "$E" || true
  done
+ if [[ -f "$BASE/private/native-package-load.log" ]]; then
+  grep -E '^(PASS native artifact 18208864944 exact AMD64 OCI/config/archive/tag; no candidate rebuild|FAIL NATIVE PACKAGE load)$' "$BASE/private/native-package-load.log" >> "$E" || true
+ fi
  if [[ -f "$BASE/private/actual-license-closure.log" ]]; then
-  grep -E '^PASS GATE actual installed rootless license closure source=53 toolchain=[0-9]+ total=[0-9]+ go version go1\.26(\.[0-9]+)? linux/amd64 binary_sha256=[0-9a-f]{64}$' "$BASE/private/actual-license-closure.log" >> "$E" || true
-  grep -E '^FAIL LICENSE GATE (runtime-guard|source-map|installed-container|builder-toolchain|builder-container|runtime-license-copy|builder-original-copy|closure-compare|binary-check|builder-staged-check)$' "$BASE/private/actual-license-closure.log" >> "$E" || true
+  grep -E '^(PASS GATE native installed rootless package source=53 toolchain=11 total=64 app_sha256=[0-9a-f]{64} config=sha256:[0-9a-f]{64}|FAIL NATIVE PACKAGE installed)$' "$BASE/private/actual-license-closure.log" >> "$E" || true
  fi
  # Stop exact project test candidate only; network stays denied if teardown uncertain.
  if [[ -f "$TP819_LAB_DIR/sunspec-private.json" ]];then
@@ -56,6 +58,7 @@ PY
   fi
  fi
  rm -rf -- "$BASE/private" "$TP819_LAB_DIR"
+ rm -f -- "$RUNNER_TEMP/$TP819_PROJECT-native.zip"
  exit "$rc"
 }
 trap finish EXIT
@@ -66,12 +69,9 @@ cp "$TP819_CATALOG" "$BASE/private/catalog-source.json"
 note 'SunSpec synthetic stock service acceptance only; no real devices or publication'
 note "candidate source $(git -C "$REPO" rev-parse HEAD) tree $(git -C "$REPO" show -s --format=%T HEAD)"
 # P079 exact boot/script prefix, same official image/Agent pins.
+step native-package-load python3 "$CI/native_package.py" load
 source "$CI/official_stock_prefix.sh"
 STAGE=fixture-material
-mkdir -m 700 "$BASE/private/image-context"
-git -C "$REPO" archive --format=tar HEAD | tar -xf - -C "$BASE/private/image-context"
-step build-license-builder docker build --platform linux/amd64 --target build -t "$TP819_PROJECT-sunspec:builder" "$BASE/private/image-context"
-step build-local-image docker build --platform linux/amd64 -t "$TP819_PROJECT-sunspec:local" "$BASE/private/image-context"
 IMAGE=$(docker image inspect "$TP819_PROJECT-sunspec:local" --format '{{.Id}}')
 [[ "$IMAGE" =~ ^sha256:[0-9a-f]{64}$ ]]
 step build-simulator env GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -o "$BASE/private/simulator" "$CI/fixture_server.go"
@@ -87,7 +87,8 @@ iptables -I DOCKER-USER -s 172.31.219.0/24 ! -d 172.31.219.0/24 -m comment --com
 touch "$BASE/private/egress-deny-installed"
 iptables -C DOCKER-USER -s 172.31.219.0/24 ! -d 172.31.219.0/24 -m comment --comment "$TP819_PROJECT-sun-only" -j REJECT
 note 'PASS disposable subnet external egress denied, fixture not exposed'
-note "test-only exact candidate local image $IMAGE"
+[[ "$IMAGE" == sha256:01d8ea4610b1e2e7a7ce2ff6c1a1af09055dc43c50608eebec09222da4b370fa ]]
+note "test-only exact native AMD64 candidate image $IMAGE"
 step lab-signing-key openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$BASE/private/trust/lab-only-key.pem"
 step lab-public-root openssl pkey -in "$BASE/private/trust/lab-only-key.pem" -pubout -out "$BASE/private/trust/lab-only-root.pem"
 python3 - "$BASE/private/catalog-source.json" "$BASE/private/catalog-entry.json" "$IMAGE" <<'PY'
@@ -99,7 +100,7 @@ step lab-verify-catalog python3 tools/plugin_catalog.py verify --trust-root "$BA
 step start-official-agent python3 tools/agent_host.py up --stack-dir "$PWD" --agent-dir "$PWD/.tp-agent" --agent-bin "$BASE/private/tp-agent-linux-amd64" --catalog "$BASE/private/catalog/plugin-catalog.json" --trust-root "$BASE/private/trust/lab-only-root.pem" --agent-image 'registry.cn-hangzhou.aliyuncs.com/thingspanel/thingspanel-go@sha256:eb1409e8804845420f634a74c314ffc6debd580e52c19d4e6ce8cb8d8e7b0281' --network "${TP819_PROJECT}_thingspanel_network" --defer-scope-watcher
 git -C "$REPO" rev-parse HEAD > "$BASE/private/scope-preflight.ok"
 step actual-owner-install python3 "$CI/owner_probe.py" install
-step actual-license-closure python3 "$CI/verify_runtime_licenses.py"
+step actual-license-closure python3 "$CI/native_package.py" installed
 step exact-candidate-peer-network python3 "$CI/apply_candidate_peer_fence.py"
 step actual-owner-bind python3 "$CI/owner_probe.py" bind
 step refresh-broker-scope python3 tools/scope_sync.py once --stack-dir "$PWD"

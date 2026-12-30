@@ -11,3 +11,21 @@ Preliminary mutually agreed candidate options SUNSPEC_OWNER_TENANT_ID (exact raw
 Local safe checks: four preflight unit groups (HOLD, missing contract, workstation denial, approved-shape validator and rejects unexpected endpoint/voucher/type/commit); Python syntax all; Go synthetic response tests; static Linux AMD64 fixture build previously verified; bash syntax; actual ./run.sh exits2 HOLD, no Docker. The separate earlier loopback Python counter test already passed. No platform test ran.
 
 License-package test addition: exact pinned builder target and final candidate, actual installed rootless UID65534:65534 checked, Docker cp final /licenses and /app with no distroless exec, compare 53 exact checked-in license/provenance/model files + actual builder Go toolchain original license/patent/vendor/boring bytes with strict file modes and count; verify builder staging tree and binary match. Local source mapping/negative tests only; actual package stock gate still awaits reviewed CI.
+
+### Conditional native archive retest (HOLD until root confirms)
+This revision is only for a genuine source-build/native-config mismatch. It
+does not repeat the native build. Exact prior public-repo Actions run
+52675506726 attempt 1, AMD64 artifact 18208864944, ZIP size 4041179 and SHA
+fccd5b23ef25cefb93a70cf62ba37061d120cfac40cfe5bfe541ff8110358574;
+the exact raw tar/evidence/config/OCI/app/64-license hashes are pinned in
+native_package.py. The prior source-build stock and two native package results
+are preserved. Native build job now only permits original d01b8b1 head;
+same-PR synchronize would run only this exact raw package stock test.
+Use GitHub-hosted disposable x64 with minimal actions:read only in the fetch
+step; no external secrets, no candidate build, no actual vendor or device.
+Native package validation occurs before stock boot. Retag only after actual
+Docker load gives exact config, architecture, rootfs and user. Installed bytes
+must match archived app and all 64 independently verified license files,
+including 11 pinned native-builder toolchain notices, 53 rehashed source files.
+Retain all actual synthetic owner, access denial, current, history, online,
+unbind, revoke and network gates. No signature, release or default/market move.
