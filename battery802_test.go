@@ -25,13 +25,17 @@ func batteryRegisters(soc uint16) []uint16 {
 	}
 	b[0], b[50] = 1250, 0xffff  // 125 Ah
 	b[1], b[51] = 16000, 0      // 16 kWh in Wh
+	b[4], b[53] = 17, 0xfffe    // daily self-discharge of 0.17% WHRtg
 	b[9], b[54] = soc, 0xffff   // percentage raw tenths
 	b[10], b[55] = 1150, 0xffff // DoD may exceed 100%, do not clamp.
 	b[11], b[56] = 980, 0xffff
-	b[12], b[13] = 0x0001, 0x0002 // NCyc: 65538 (big-endian, ordinary uint32).
-	b[24], b[25] = 0, 0           // legit zero event
-	b[26], b[27] = 0xffff, 0xffff // unimplemented event
-	b[32], b[57] = 4012, 0xffff   // volts
+	b[12], b[13] = 0x0001, 0x0002             // NCyc: 65538 (big-endian, ordinary uint32).
+	b[15], b[16] = 1, 0                       // read-only local/remote enum plus valid zero heartbeat counter
+	b[24], b[25] = 0, 0                       // legit zero event
+	b[26], b[27] = 0xffff, 0xffff             // unimplemented event
+	b[32], b[57] = 4012, 0xffff               // volts
+	b[35], b[38], b[58] = 4150, 3240, 0xfffd  // cell volts
+	b[36], b[37], b[39], b[40] = 2, 13, 4, 17 // unscaled string/module location indices
 	b[42], b[59] = uint16(65536-123), 0xffff
 	b[45], b[61] = uint16(65536-2345), 0
 	// Nonzero control/setpoint/request values must not surface.
@@ -53,6 +57,7 @@ func TestBattery802StandardMonitoringOverTCP(t *testing.T) {
 	second := batteryRegisters(0)
 	second[12], second[13] = 0, 0 // zero cycles are real
 	second[45] = 0                // zero power is real
+	second[4], second[15], second[16], second[36], second[37], second[39], second[40] = 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff
 	f.Registers = append(f.Registers, second...)
 	f.Registers = append(f.Registers, 65535, 0)
 	cfg := startFixture(t, f)
@@ -66,15 +71,20 @@ func TestBattery802StandardMonitoringOverTCP(t *testing.T) {
 		t.Fatal(e)
 	}
 	got := out[dev[0].ID]
-	want := map[string]float64{"m802_1_AHRtg": 125, "m802_1_WHRtg": 16000, "m802_1_SoC": 62.3, "m802_1_DoD": 115, "m802_1_SoH": 98, "m802_1_NCyc": 65538, "m802_1_Evt1": 0, "m802_1_V": 401.2, "m802_1_A": -12.3, "m802_1_W": -2345, "m802_2_SoC": 0, "m802_2_NCyc": 0, "m802_2_W": 0}
+	want := map[string]float64{"m802_1_AHRtg": 125, "m802_1_WHRtg": 16000, "m802_1_DisChaRte": 0.17, "m802_1_LocRemCtl": 1, "m802_1_Hb": 0, "m802_1_CellVMax": 4.15, "m802_1_CellVMin": 3.24, "m802_1_CellVMaxStr": 2, "m802_1_CellVMaxMod": 13, "m802_1_CellVMinStr": 4, "m802_1_CellVMinMod": 17, "m802_1_SoC": 62.3, "m802_1_DoD": 115, "m802_1_SoH": 98, "m802_1_NCyc": 65538, "m802_1_Evt1": 0, "m802_1_V": 401.2, "m802_1_A": -12.3, "m802_1_W": -2345, "m802_2_SoC": 0, "m802_2_NCyc": 0, "m802_2_W": 0}
 	for k, v := range want {
 		x, ok := got[k].(float64)
 		if !ok || math.Abs(x-v) > 1e-8 {
 			t.Fatalf("%s: %v want %v", k, got[k], v)
 		}
 	}
+	for _, p := range []string{"DisChaRte", "LocRemCtl", "Hb", "CellVMaxStr", "CellVMaxMod", "CellVMinStr", "CellVMinMod"} {
+		if _, ok := got["m802_2_"+p]; ok {
+			t.Fatalf("unimplemented %s leaked", p)
+		}
+	}
 	for k := range got {
-		for _, suffix := range []string{"SocRsvMax", "SoCRsvMin", "CtrlHb", "AlmRst", "ReqInvState", "ReqW", "SetOp", "SetInvState", "WarrDt", "EvtVnd1", "EvtVnd2", "Evt2", "SoC_SF"} {
+		for _, suffix := range []string{"SocRsvMax", "SoCRsvMin", "CtrlHb", "AlmRst", "ReqInvState", "ReqW", "SetOp", "SetInvState", "WarrDt", "EvtVnd1", "EvtVnd2", "StateVnd", "Evt2", "SoC_SF"} {
 			if strings.HasPrefix(k, "m802_") && strings.HasSuffix(k, "_"+suffix) {
 				t.Fatalf("control, vendor or invalid value leaked: %s", k)
 			}
@@ -129,5 +139,49 @@ func TestBattery802Uint32Sentinel(t *testing.T) {
 		if e != nil || valid != tc.valid || !reflect.DeepEqual(v, tc.value) {
 			t.Fatalf("%v %v %v", v, valid, e)
 		}
+	}
+}
+
+func TestBattery802DiagnosticLocationsIndependentScale(t *testing.T) {
+	b := batteryRegisters(623)
+	b[53], b[58] = 0x8000, 0x8000 // scales unavailable
+	b[15], b[16] = 0, 0           // genuine zero enum/counter distinct from sentinel
+	v, e := decodeModel(definitions[802], b)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range []string{"DisChaRte", "CellVMax", "CellVMin"} {
+		if _, ok := v[p]; ok {
+			t.Fatalf("invalid scale %s", p)
+		}
+	}
+	for k, w := range map[string]float64{"LocRemCtl": 0, "Hb": 0, "CellVMaxStr": 2, "CellVMaxMod": 13, "CellVMinStr": 4, "CellVMinMod": 17} {
+		if v[k] != w {
+			t.Fatalf("%s: %v want %v", k, v[k], w)
+		}
+	}
+}
+
+// Fill every standard point with independently chosen valid register values.
+// Assert the exact complete 32-point monitoring set, not only a sample.
+func TestBattery802All32ReadOnlyPoints(t *testing.T) {
+	b := make([]uint16, 62)
+	for i := 0; i < 50; i++ {
+		b[i] = uint16(i + 1)
+	}
+	// Scale factor fields 50..61 are zero; uint32 registers 12/13,24/25,
+	// 26/27 are deliberately different to exercise register order.
+	expected := map[string]any{
+		"AHRtg": float64(1), "WHRtg": float64(2), "WChaRteMax": float64(3), "WDisChaRteMax": float64(4), "DisChaRte": float64(5),
+		"SoCMax": float64(6), "SoCMin": float64(7), "SoC": float64(10), "DoD": float64(11), "SoH": float64(12),
+		"NCyc": float64(13*65536 + 14), "ChaSt": float64(15), "LocRemCtl": float64(16), "Hb": float64(17), "Typ": float64(20), "State": float64(21),
+		"Evt1": float64(25*65536 + 26), "Evt2": float64(27*65536 + 28),
+		"V": float64(33), "VMax": float64(34), "VMin": float64(35), "CellVMax": float64(36), "CellVMaxStr": float64(37), "CellVMaxMod": float64(38),
+		"CellVMin": float64(39), "CellVMinStr": float64(40), "CellVMinMod": float64(41), "CellVAvg": float64(42),
+		"A": float64(43), "AChaMax": float64(44), "ADisChaMax": float64(45), "W": float64(46),
+	}
+	out, e := decodeModel(definitions[802], b)
+	if e != nil || len(expected) != 32 || !reflect.DeepEqual(out, expected) {
+		t.Fatalf("unexpected 802 whitelist: %v %v", out, e)
 	}
 }

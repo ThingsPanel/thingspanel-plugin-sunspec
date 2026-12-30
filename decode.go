@@ -60,10 +60,10 @@ func loadDefinitions() map[int]modelDef {
 // publish only standard monitoring points, never control/setpoint or vendor
 // request fields. Other model output is unchanged.
 var battery802Monitor = map[string]bool{
-	"AHRtg": true, "WHRtg": true, "WChaRteMax": true, "WDisChaRteMax": true,
+	"AHRtg": true, "WHRtg": true, "WChaRteMax": true, "WDisChaRteMax": true, "DisChaRte": true,
 	"SoCMax": true, "SoCMin": true, "SoC": true, "DoD": true, "SoH": true, "NCyc": true,
-	"ChaSt": true, "Typ": true, "State": true, "Evt1": true, "Evt2": true,
-	"V": true, "VMax": true, "VMin": true, "CellVMax": true, "CellVMin": true, "CellVAvg": true,
+	"ChaSt": true, "LocRemCtl": true, "Hb": true, "Typ": true, "State": true, "Evt1": true, "Evt2": true,
+	"V": true, "VMax": true, "VMin": true, "CellVMax": true, "CellVMaxStr": true, "CellVMaxMod": true, "CellVMin": true, "CellVMinStr": true, "CellVMinMod": true, "CellVAvg": true,
 	"A": true, "AChaMax": true, "ADisChaMax": true, "W": true,
 }
 

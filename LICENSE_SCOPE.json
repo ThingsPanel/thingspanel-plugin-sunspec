@@ -20,7 +20,7 @@
     },
     {
       "path": "decode.go",
-      "sha256": "9de1a68e1202812a71759790161f4891bec7a0b67311f20f42a83b7844f51e94"
+      "sha256": "3aa9c135693a573081f47f487c573ecf0120a9bb162172b2e10abc960e9b487d"
     },
     {
       "path": "device-connector.yaml",
@@ -84,7 +84,7 @@
     },
     {
       "path": "battery802_test.go",
-      "sha256": "62620302445197f3da02040cd5ec0d8a88da3211938854671902bbab57e50cd4"
+      "sha256": "1f32203c37bf1419aaf234f359ac8fcf816bd3c6139611a0d86af9858299638c"
     }
   ],
   "third_party_terms": "Preserved in original license/NOTICE files; schemas/models/generated bindings keep their original license",

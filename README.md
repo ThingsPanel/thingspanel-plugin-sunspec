@@ -21,9 +21,9 @@
 
 采用现有相同 SunSpec 官方模型仓 pin 中的未修改 model_802.json（62 个数据寄存器，不含 ID/L；SHA-256 e0e216bc2abf14214a1ade537ba5ae1a5addd2ff86d0b5d83275b35550152ead，Apache-2.0）。必须位于真实 SunS 链中，且声明长度精确为62；旧短版或其他不明长度不猜测。已有读取路径仍仅 FC03，绝无写操作、控制或电池命令。
 
-- 输出容量 Ah/Wh、充/放电额定功率 W、SoC/SoCMin/SoCMax 百分比（%WHRtg），DoD/SoH 百分比、NCyc 循环计数、原始 ChaSt/Typ/State 枚举、Evt1/Evt2 标准位图、DC Bus 与 cell 电压 V、实际及限制电流 A、实际总功率 W。保持官方点名、单位和原始正负号；不从 W/A 推断充/放电方向，不换算 AC/DC，不作控制。
+- 输出容量 Ah/Wh、充/放电额定功率 W、自放电率 DisChaRte（%WHRtg/天，源模型单位标记 %WHRtg，源描述为每天）、SoC/SoCMin/SoCMax 百分比（%WHRtg），DoD/SoH 百分比、NCyc 循环计数、原始 ChaSt/LocRemCtl/Typ/State 枚举（LocRemCtl 仅反映状态，不是动作）、Hb 电池心跳计数（不据此推断在线）、Evt1/Evt2 标准位图、DC Bus 与 cell 电压 V、最大/最小 cell 电压所在 string/module 原始索引 CellVMaxStr/CellVMaxMod/CellVMinStr/CellVMinMod、实际及限制电流 A、实际总功率 W。保持官方点名、单位和原始正负号；不从 W/A 推断充/放电方向，不换算 AC/DC，不作控制。
 - UINT32 NCyc 高寄存器在前，0xffffffff 省略，合法零计数保留；16位无效值、关联比例因子不合法时省略。SoC/最小/最大声明值超出 0..100 省略；DoD 可以超过100，不错误截断。没有添加 vendor-defined 点或推算值。
-- 固定白名单仅标准监测；RW reserve/control、heartbeat/controller、request、vendor events、warranty 日期、未列点一律不上报。读取模型跨度包含其寄存器但从不写入，也不向平台暴露可操作字段。
+- 32项固定白名单仅标准监测；RW reserve/control、CtrlHb 控制器心跳、request、vendor events、warranty 日期、未列点一律不上报。读取模型跨度包含其寄存器但从不写入，也不向平台暴露可操作字段。
 - 仅合成标准数据，本地 Modbus TCP fixture 测试并没有 LG、Kostal 或其他厂商真机，未承诺任一产品、端口、寄存器基址或认证。须业主已合法授权开放普通 SunSpec Modbus TCP，实际模型信息需由设备厂家和实例核实。部署与平台验收独立；不能把本候选当作已经发布的 P023 LG 专用实现。
 - 参考 [SunSpec 802 model](https://github.com/sunspec/models/blob/90b4a331dcca1d6eac69c1bead952fddcc5852e0/json/model_802.json)、[SunSpec Device Information Model Specification](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Device-Information-Model-Specificiation-V1-2-1.pdf) §6.4.1/6.4.2、[Energy Storage Models](https://sunspec.org/wp-content/uploads/2025/01/SunSpec-Alliance-Specification-Energy-Storage-ModelsD4rev0.pdf)（Draft 4）。复用现有开放标准；未复制厂商非公开文档或第三方实现。
 
