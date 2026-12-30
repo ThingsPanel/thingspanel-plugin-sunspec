@@ -1,0 +1,48 @@
+name: SunSpec 2.0.0 native exact package candidates
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+concurrency:
+  group: sunspec-package-hold-${{ github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.repository == 'ThingsPanel/thingspanel-plugin-sunspec' && github.event_name == 'pull_request' && github.event.pull_request.number == 2 && github.event.pull_request.draft == true && github.event.pull_request.head.ref == 'sam/tp819-sunspec-battery802' && github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+            runner_arch: X64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            runner_arch: ARM64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      APPROVED_SOURCE: a83ebf174b585e13286b8b406effcd0e74cd046c
+      APPROVED_TREE: 892cdb7c903ff9bf6fe93499ea6488be12c9d4d5
+      APPROVED_WORKFLOW_HEAD: ${{ github.event.pull_request.head.sha }}
+      EXPECTED_ARCH: ${{ matrix.arch }}
+      EXPECTED_RUNNER_ARCH: ${{ matrix.runner_arch }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Native build and verify candidate only
+        shell: bash
+        run: bash ci/sunspec-package/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: |
+            ${{ runner.temp }}/sunspec-package-output/sunspec-image-linux-${{ matrix.arch }}.tar
+            ${{ runner.temp }}/sunspec-package-output/package-evidence.json
+          name: SunSpec-v200-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 14
